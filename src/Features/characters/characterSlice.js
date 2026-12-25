@@ -1,32 +1,50 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import baseURL from '../../Common/apis/characterApis';
 
+//Convert a character from the API to the fields used by the components
+const toCharacter = (character) => ({
+    char_id: character.character_id,
+    name: character.name,
+    img: character.images[0],
+    nickname: character.aliases.join(', '),
+    portrayed: character.portrayed_by,
+    category: character.productions.join(', '),
+    birthday: character.birthday,
+    status: character.status,
+    occupation: character.occupations,
+    appearance: character.appearance.breaking_bad,
+    better_call_saul_appearance: character.appearance.better_call_saul,
+});
+
 //Fetch all characters
 export const fetchAsyncCharacters = createAsyncThunk('characters/fetchAsyncCharacters', async (char_limit) => {
     const response = await baseURL
-        .get(`/characters?limit=${char_limit}`)
-    return response.data;
+        .get(`/characters`)
+    //The API always returns every character, so apply the limit here
+    return response.data.slice(0, char_limit).map(toCharacter);
 });
 
 //Fetch character details
 export const fetchAsyncCharactersDetails = createAsyncThunk('characters/fetchAsyncCharactersDetails', async (char_id) => {
     const response = await baseURL
         .get(`/characters/${char_id}`)
-    return response.data;
+    return [toCharacter(response.data)];
 });
 
 //Fetch random death of a character
 export const fetchAsyncDeath = createAsyncThunk('characters/fetchAsyncDeath', async () => {
     const response = await baseURL
-        .get(`/random-death`)
-    return response.data;
+        .get(`/deaths/random`)
+    const { character, image, cause, responsible, last_words } = response.data;
+    return { death: character, img: image, cause, responsible: responsible.join(', '), last_words };
 });
 
 //Fetch quotes for a character
 export const fetchAsyncQuotes = createAsyncThunk('characters/fetchAsyncQuotes', async (char_name) => {
     const response = await baseURL
-        .get(`/quote/random?author=${char_name}`)
-    return response.data;
+        .get(`/quotes/random?character=${char_name}`)
+    //The response is empty when the character has no quotes
+    return response.data ? [response.data] : [];
 });
 
 const initialState = {
