@@ -5,15 +5,15 @@ import baseURL from '../../Common/apis/characterApis';
 const toCharacter = (character) => ({
     char_id: character.character_id,
     name: character.name,
+    full_name: character.full_name,
     img: character.images[0],
-    nickname: character.aliases.join(', '),
+    aliases: character.aliases,
     portrayed: character.portrayed_by,
-    category: character.productions.join(', '),
     birthday: character.birthday,
     status: character.status,
     occupation: character.occupations,
-    appearance: character.appearance.breaking_bad,
-    better_call_saul_appearance: character.appearance.better_call_saul,
+    //Seasons for each show: { breaking_bad: [1, 2], better_call_saul: [], el_camino: [] }
+    appearance: character.appearance,
 });
 
 //Fetch all characters
@@ -31,6 +31,15 @@ export const fetchAsyncCharactersDetails = createAsyncThunk('characters/fetchAsy
     return [toCharacter(response.data)];
 });
 
+//Fetch the character that comes after this one in the list
+export const fetchAsyncNextCharacter = createAsyncThunk('characters/fetchAsyncNextCharacter', async (char_id) => {
+    const response = await baseURL
+        .get(`/characters`)
+    const index = response.data.findIndex((character) => String(character.character_id) === char_id);
+    const next = index === -1 ? undefined : response.data[index + 1];
+    return next ? { char_id: next.character_id, name: next.name } : null;
+});
+
 //Fetch random death of a character
 export const fetchAsyncDeath = createAsyncThunk('characters/fetchAsyncDeath', async () => {
     const response = await baseURL
@@ -42,15 +51,17 @@ export const fetchAsyncDeath = createAsyncThunk('characters/fetchAsyncDeath', as
 //Fetch quotes for a character
 export const fetchAsyncQuotes = createAsyncThunk('characters/fetchAsyncQuotes', async (char_name) => {
     const response = await baseURL
-        .get(`/quotes/random?character=${char_name}`)
+        .get(`/quotes/random?character=${encodeURIComponent(char_name)}`)
     //The response is empty when the character has no quotes
     return response.data ? [response.data] : [];
 });
 
 const initialState = {
     characters: [],
-    quotes: [],
+    //null until the first answer from the API
+    quotes: null,
     charactersDetails: [],
+    nextCharacter: null,
     death: [],
 };
 
@@ -60,6 +71,8 @@ const characterSlice = createSlice({
     reducers: {
         removeCharacterDetails: (state) => {
             state.charactersDetails = {};
+            state.quotes = null;
+            state.nextCharacter = null;
         },
     },
     extraReducers: {
@@ -84,8 +97,12 @@ const characterSlice = createSlice({
             return { ...state, quotes: payload };
         },
         //Fetch quotes status rejected
-        [fetchAsyncQuotes.rejected]: () => {
-            return;
+        [fetchAsyncQuotes.rejected]: (state) => {
+            return { ...state, quotes: state.quotes || [] };
+        },
+        //Fetch next character status fulfilled
+        [fetchAsyncNextCharacter.fulfilled]: (state, { payload }) => {
+            return { ...state, nextCharacter: payload };
         },
         //Fetch character details status pending
         [fetchAsyncCharactersDetails.pending]: () => {
@@ -119,4 +136,5 @@ export const getAllCharacters = (state) => state.characters.characters;
 export const getSelectedCharacterDeath = (state) => state.characters.death;
 export const getSelectedCharacterQuotes = (state) => state.characters.quotes;
 export const getSelectedCharacterDetails = (state) => state.characters.charactersDetails;
+export const getNextCharacter = (state) => state.characters.nextCharacter;
 export default characterSlice.reducer;

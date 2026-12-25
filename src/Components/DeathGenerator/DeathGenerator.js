@@ -20,7 +20,7 @@ const DeathGenerator = () => {
     }
 
     return (
-        <section className="mt-36 md:mt-32 mb-5 px-6 mx-auto">
+        <section className="mt-28 md:mt-32 mb-5 px-6 mx-auto">
             {Object.keys(data).length === 0 ? (
                 <div className="flex justify-center">
                     <svg role="status" className="mr-2 w-8 h-8 text-gray-100 animate-spin fill-green-600" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
